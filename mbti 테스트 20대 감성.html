@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>파스텔톤 MBTI 테스트 · 16문항</title>
+  <style>
+    :root{
+      --bg:#fff9fb;            /* 아주 연한 핑크 배경 */
+      --card:#ffffff;          /* 카드 기본 */
+      --ink:#4b4b4b;           /* 본문 텍스트 */
+      --muted:#7a7a7a;         /* 보조 텍스트 */
+      --line:#f2e9f5;          /* 구분선 */
+      --grad1:#ffdce5;         /* 로즈 쿼츠 */
+      --grad2:#eadcf8;         /* 라일락 */
+      --grad3:#d4f6f2;         /* 민트 */
+      --accent:#b799ff;        /* 포인트 라일락 */
+      --accent-2:#a6e3e9;      /* 포인트 민트 */
+      --warn:#ffc6c7;          /* 경고 핑크 */
+      --ok:#c4f1c4;            /* 확인 그린 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:linear-gradient(180deg,var(--bg),#fff);
+      color:var(--ink); font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Malgun Gothic", sans-serif;
+      -webkit-font-smoothing:antialiased; line-height:1.5;
+    }
+    header{
+      position:sticky; top:0; z-index:5;
+      background:linear-gradient(135deg,var(--grad1),var(--grad2),var(--grad3));
+      padding:24px 16px; box-shadow:0 8px 24px rgba(164, 120, 255, .15);
+    }
+    .wrap{max-width:980px; margin:0 auto;}
+    .title{display:flex; align-items:center; gap:12px; color:#5a4a7a}
+    .title h1{margin:0; font-size:clamp(20px,3.6vw,32px); letter-spacing:-0.2px}
+    .subtitle{margin-top:6px; color:#6b5f82}
+    .panel{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px; box-shadow:0 6px 18px rgba(183,153,255,.12)}
+
+    .toolbar{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    .btn{
+      border:none; border-radius:999px; padding:10px 16px; cursor:pointer; font-weight:600;
+      background:#fff; color:#5a4a7a; border:1px solid var(--line);
+      box-shadow:0 2px 10px rgba(0,0,0,.04);
+      transition:.2s transform,.2s box-shadow,.2s background-color
+    }
+    .btn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,0,0,.08)}
+    .btn.primary{background:var(--accent); color:#fff; border-color:transparent}
+    .btn.ghost{background:transparent}
+
+    .progress{
+      width:100%; height:12px; background:#f7f3fb; border-radius:999px; overflow:hidden; border:1px solid var(--line);
+    }
+    .bar{height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width .35s ease}
+
+    main{padding:24px 16px 64px}
+    #questions{display:grid; grid-template-columns:1fr; gap:14px}
+    .q-card{position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; box-shadow:0 6px 14px rgba(0,0,0,.04)}
+    .q-head{display:flex; justify-content:space-between; align-items:center; gap:8px}
+    .q-no{font-weight:700; color:#7a6aa5}
+    .q-text{margin:8px 0 12px; font-size:1.02rem}
+
+    .opt-wrap{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+    .opt{display:flex; align-items:center; justify-content:center; text-align:center; border:1px solid var(--line); border-radius:16px; padding:12px; cursor:pointer; background:#fff; transition:.2s ease; user-select:none; min-height:56px}
+    .opt:hover{box-shadow:0 6px 14px rgba(0,0,0,.06); transform:translateY(-1px)}
+    .opt.selected{border-color:var(--accent); box-shadow:0 0 0 4px rgba(183,153,255,.25)}
+
+    .hint{color:var(--muted); font-size:0.92rem}
+
+    /* 캐릭터 풍선 */
+    .pop{
+      position:absolute; right:12px; bottom:12px; display:flex; align-items:center; gap:10px;
+      background:linear-gradient(135deg, #fff, var(--grad2));
+      border:1px solid var(--line); border-radius:16px; padding:10px 12px; box-shadow:0 10px 24px rgba(0,0,0,.08);
+      animation:popin .35s ease, floaty 2.8s ease-in-out infinite alternate; pointer-events:none
+    }
+    @keyframes popin{from{opacity:0; transform:translateY(6px) scale(.98)} to{opacity:1; transform:translateY(0) scale(1)}}
+    @keyframes floaty{from{transform:translateY(0)} to{transform:translateY(-3px)}}
+    .pop .msg{font-size:0.92rem; color:#5a4a7a}
+    .pop svg{width:44px; height:44px}
+
+    /* 결과 모달 */
+    .modal-bg{position:fixed; inset:0; background:rgba(70,57,98,.28); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; padding:16px; z-index:50}
+    .modal{max-width:880px; width:100%; background:var(--card); border:1px solid var(--line); border-radius:22px; box-shadow:0 24px 64px rgba(0,0,0,.25); overflow:hidden}
+    .modal header{position:relative; box-shadow:none; background:linear-gradient(135deg,var(--grad2),var(--grad1)); padding:18px}
+    .modal h2{margin:0; color:#5a4a7a}
+    .modal .body{padding:18px}
+    .type-badge{display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:8px 14px; font-weight:800; color:#5a4a7a; box-shadow:0 6px 14px rgba(0,0,0,.06)}
+    .desc{margin-top:12px; line-height:1.7}
+    .desc h3{margin:14px 0 6px; color:#6b5f82}
+    .desc ul{margin:8px 0 16px; padding-left:18px}
+    .flex{display:flex; gap:14px; flex-wrap:wrap}
+    .chip{border:1px solid var(--line); padding:6px 10px; border-radius:999px; background:#fff; color:#6b5f82; font-size:.92rem}
+
+    footer{padding:20px 16px; color:#7a6aa5}
+    .note{font-size:.92rem; color:#6b5f82}
+
+    @media (min-width: 860px){
+      #questions{grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="title">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 22c4.5 0 9-2.9 9-7.5S16.5 2 12 2 3 6.9 3 14.5 7.5 22 12 22Z" fill="#fff" opacity=".6"/><path d="M7 13.5a5 5 0 0 1 10 0c0 2.2-1.8 4-4 4h-2c-2.2 0-4-1.8-4-4Z" fill="#fff"/></svg>
+        <h1>파스텔톤 MBTI 테스트</h1>
+        <span class="chip">16문항 · 캐릭터 팝업</span>
+      </div>
+      <p class="subtitle">20대 여성 감성을 담은 컬러 & 일러스트 ✨ 답할 때마다 귀여운 캐릭터가 모찌처럼 튀어나와요!</p>
+      <div class="panel" style="margin-top:12px">
+        <div class="toolbar">
+          <button class="btn" id="resetBtn">모두 초기화</button>
+          <button class="btn primary" id="resultBtn">결과 보기</button>
+          <span class="hint">Tip: 총 16문항이며, 네 가지 축(E/I, S/N, T/F, J/P)을 고르게 묻습니다.</span>
+        </div>
+        <div style="margin-top:10px" class="progress" aria-label="진행률">
+          <div class="bar" id="bar"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="questions"></section>
+  </main>
+
+  <div class="modal-bg" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <header>
+        <div class="wrap" style="max-width:none">
+          <h2 id="resultTitle">결과</h2>
+        </div>
+      </header>
+      <div class="body">
+        <div class="type-badge" id="typeBadge">MBTI</div>
+        <div class="desc" id="typeDesc"></div>
+        <div class="flex" style="margin-top:10px">
+          <button class="btn" id="copyBtn">결과 복사</button>
+          <button class="btn ghost" id="closeBtn">닫기</button>
+        </div>
+        <p class="note" style="margin-top:12px">※ 본 테스트는 선호경향을 가볍게 탐색하는 용도로 설계되었습니다. 진단·채용 등 공식 목적에는 사용하지 마세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="wrap">
+    <div class="note">© Pastel MBTI · for fun, for insight, be kind to yourself ♡</div>
+  </footer>
+
+  <script>
+    // ===== 1) 질문 데이터: 16문항 (4개 축 × 4문항) =====
+    const QUESTIONS = [
+      { dim: 'EI', text: '주말에 에너지 충전은?', left: {label:'친구들과 약속 꽉꽉', letter:'E'}, right:{label:'집콕 혼자 힐링', letter:'I'} },
+      { dim: 'EI', text: '회의 후 나는...', left: {label:'사람들과 또 수다 떨며 리캡', letter:'E'}, right:{label:'조용히 혼자 정리 타임', letter:'I'} },
+      { dim: 'EI', text: '새로운 모임에 가면', left: {label:'먼저 말 걸고 분위기 띄움', letter:'E'}, right:{label:'일단 관찰, 천천히 풀림', letter:'I'} },
+      { dim: 'EI', text: '휴대폰 알림이 오면', left: {label:'바로 답장! 실시간 소통', letter:'E'}, right:{label:'읽고 나중에 천천히', letter:'I'} },
+
+      { dim: 'SN', text: '여행 계획은', left: {label:'숙소·동선 철저, 체크리스트', letter:'S'}, right:{label:'현지 감성 따라 즉흥 탐험', letter:'N'} },
+      { dim: 'SN', text: '설명 들을 때 더 편한 건', left: {label:'구체적 예시·데이터', letter:'S'}, right:{label:'큰 그림·비유·스토리', letter:'N'} },
+      { dim: 'SN', text: '새로운 아이디어가 뜨면', left: {label:'현실 가능성·리소스부터', letter:'S'}, right:{label:'가능성·확장성 상상', letter:'N'} },
+      { dim: 'SN', text: '사진 찍을 때 나는', left: {label:'디테일·음식 클로즈업', letter:'S'}, right:{label:'분위기·무드 스냅', letter:'N'} },
+
+      { dim: 'TF', text: '의견 충돌 시', left: {label:'논리·근거로 정리', letter:'T'}, right:{label:'감정·관계 먼저 달래기', letter:'F'} },
+      { dim: 'TF', text: '선물 고를 때', left: {label:'실용성·내구성 우선', letter:'T'}, right:{label:'의미·마음·상징성', letter:'F'} },
+      { dim: 'TF', text: '피드백 스타일', left: {label:'직접적이어도 명확하게', letter:'T'}, right:{label:'돌려 말해도 배려 있게', letter:'F'} },
+      { dim: 'TF', text: '결정해야 할 때', left: {label:'장단점 표 만들기', letter:'T'}, right:{label:'사람들 영향 고려', letter:'F'} },
+
+      { dim: 'JP', text: '할 일 관리는', left: {label:'체크리스트·마감 준수', letter:'J'}, right:{label:'영감 오면 몰아서', letter:'P'} },
+      { dim: 'JP', text: '여행 당일엔', left: {label:'타임테이블 착착', letter:'J'}, right:{label:'현장 분위기 따라', letter:'P'} },
+      { dim: 'JP', text: '방 정리는', left: {label:'정기적으로 정돈', letter:'J'}, right:{label:'필요할 때 대정리', letter:'P'} },
+      { dim: 'JP', text: '예산 세우기', left: {label:'세부 예산·항목 관리', letter:'J'}, right:{label:'대략 잡고 유연하게', letter:'P'} },
+    ];
+
+    // ===== 2) 상태 =====
+    const answers = Array(QUESTIONS.length).fill(null); // {letter, dim}
+    const lastChoice = { EI:null, SN:null, TF:null, JP:null };
+
+    const bar = document.getElementById('bar');
+    const qWrap = document.getElementById('questions');
+
+    function updateProgress(){
+      const done = answers.filter(Boolean).length;
+      const pct = Math.round((done/QUESTIONS.length)*100);
+      bar.style.width = pct + '%';
+      bar.setAttribute('aria-valuenow', pct);
+    }
+
+    // ===== 3) 캐릭터 SVG & 메시지 =====
+    const messages = {
+      E: '오늘도 에너지 팡팡! 🐰',
+      I: '모찌같은 힐링타임… 🐱',
+      S: '디테일 장착 완료! 🐻',
+      N: '감성 + 상상력 업! ⭐',
+      T: '논리력 스위치 ON! 🤖',
+      F: '마음 온도 36.5° 💖',
+      J: '체크리스트 체크! 🐣',
+      P: '자유분방 모드~ ☁️',
+    };
+
+    function characterSVG(letter){
+      switch(letter){
+        case 'E': // 토끼
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g1" x1="0" x2="1"><stop stop-color="#ffdce5"/><stop offset="1" stop-color="#eadcf8"/></linearGradient></defs><circle cx="32" cy="36" r="18" fill="url(#g1)"/><ellipse cx="22" cy="16" rx="6" ry="12" fill="#ffdce5"/><ellipse cx="42" cy="16" rx="6" ry="12" fill="#ffdce5"/><circle cx="24" cy="36" r="3" fill="#5a4a7a"/><circle cx="40" cy="36" r="3" fill="#5a4a7a"/><circle cx="32" cy="42" r="2" fill="#ff8aa6"/></svg>`;
+        case 'I': // 고양이
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="36" r="18" fill="#eadcf8"/><path d="M16 26l8-8 4 10z" fill="#eadcf8"/><path d="M48 26l-8-8-4 10z" fill="#eadcf8"/><circle cx="26" cy="36" r="3" fill="#5a4a7a"/><circle cx="38" cy="36" r="3" fill="#5a4a7a"/><path d="M28 44c2 2 6 2 8 0" stroke="#ff8aa6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
+        case 'S': // 곰
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="20" r="6" fill="#ffe9b3"/><circle cx="40" cy="20" r="6" fill="#ffe9b3"/><circle cx="32" cy="36" r="18" fill="#fff5cc"/><circle cx="26" cy="36" r="3" fill="#5a4a7a"/><circle cx="38" cy="36" r="3" fill="#5a4a7a"/><circle cx="32" cy="42" r="2.5" fill="#ffb3c6"/></svg>`;
+        case 'N': // 별/유니콘 감성
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g2" x1="0" x2="1"><stop stop-color="#d4f6f2"/><stop offset="1" stop-color="#eadcf8"/></linearGradient></defs><polygon points="32,8 38,26 58,26 42,38 48,56 32,46 16,56 22,38 6,26 26,26" fill="url(#g2)"/><circle cx="32" cy="32" r="3" fill="#ff8aa6"/></svg>`;
+        case 'T': // 로봇
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect x="16" y="20" width="32" height="26" rx="8" fill="#dfe7ff"/><rect x="28" y="12" width="8" height="8" rx="2" fill="#b6c6ff"/><circle cx="26" cy="33" r="3" fill="#5a4a7a"/><circle cx="38" cy="33" r="3" fill="#5a4a7a"/><rect x="24" y="38" width="16" height="4" rx="2" fill="#ffb3c6"/></svg>`;
+        case 'F': // 하트
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M32 52s-18-10-18-22a10 10 0 0 1 18-6 10 10 0 0 1 18 6c0 12-18 22-18 22z" fill="#ffcad4"/></svg>`;
+        case 'J': // 병아리
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="36" r="18" fill="#fff1a8"/><circle cx="26" cy="36" r="3" fill="#5a4a7a"/><circle cx="38" cy="36" r="3" fill="#5a4a7a"/><polygon points="32,40 28,36 36,36" fill="#ffb36b"/></svg>`;
+        case 'P': // 구름
+          return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="24" cy="36" r="10" fill="#eaf2ff"/><circle cx="36" cy="36" r="12" fill="#eaf2ff"/><circle cx="44" cy="38" r="8" fill="#eaf2ff"/></svg>`;
+      }
+    }
+
+    function showPop(cardEl, letter){
+      const div = document.createElement('div');
+      div.className = 'pop';
+      div.innerHTML = `${characterSVG(letter)}<div class="msg">${messages[letter]||'귀여움 발사!'}</div>`;
+      cardEl.appendChild(div);
+      setTimeout(()=>{ div.remove(); }, 1500);
+    }
+
+    // ===== 4) 렌더 질문 =====
+    function render(){
+      qWrap.innerHTML = '';
+      QUESTIONS.forEach((q, idx)=>{
+        const card = document.createElement('article');
+        card.className = 'q-card';
+        card.innerHTML = `
+          <div class="q-head">
+            <div class="q-no">Q${idx+1}</div>
+            <div class="chip">${q.dim.replace('EI','에너지').replace('SN','정보').replace('TF','결정').replace('JP','생활')}</div>
+          </div>
+          <div class="q-text">${q.text}</div>
+          <div class="opt-wrap">
+            <div class="opt left" role="button" tabindex="0">${q.left.label}</div>
+            <div class="opt right" role="button" tabindex="0">${q.right.label}</div>
+          </div>
+        `;
+        const left = card.querySelector('.left');
+        const right = card.querySelector('.right');
+
+        function select(letter, dim){
+          answers[idx] = { letter, dim };
+          lastChoice[dim] = letter;
+          // 스타일 반영
+          left.classList.toggle('selected', letter===q.left.letter);
+          right.classList.toggle('selected', letter===q.right.letter);
+          updateProgress();
+          showPop(card, letter);
+          // 다음 질문으로 부드럽게 스크롤
+          const next = card.nextElementSibling; if(next){ next.scrollIntoView({behavior:'smooth', block:'center'}); }
+        }
+
+        left.addEventListener('click', ()=> select(q.left.letter, q.dim));
+        right.addEventListener('click', ()=> select(q.right.letter, q.dim));
+        left.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); select(q.left.letter, q.dim);} });
+        right.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); select(q.right.letter, q.dim);} });
+
+        // 기존 선택 복원
+        if(answers[idx]){
+          if(answers[idx].letter === q.left.letter) left.classList.add('selected');
+          if(answers[idx].letter === q.right.letter) right.classList.add('selected');
+        }
+
+        qWrap.appendChild(card);
+      });
+      updateProgress();
+    }
+
+    // ===== 5) 결과 계산 & 설명 사전 =====
+    const TYPE_TEXT = {
+      ISTJ: {
+        name:'ISTJ · 조용한 실무 장인',
+        body:`<h3>키워드</h3><ul><li>책임감·정확성·신뢰</li><li>루틴·디테일·데이터</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>체크리스트와 표준 절차를 사랑해요.</li><li>"말뿐인 비전"보다 실행 가능한 계획을 선호.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>티 안 내도 꾸준히 챙기는 타입.</li><li>말보다 행동·약속이 중요.</li></ul>
+              <h3>주의 포인트</h3><ul><li>새로운 방식에 경직될 수 있어요.</li><li>완벽주의로 피로 누적 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>80% 완성에 출발 → 피드백으로 개선.</li><li>주 1회 즉흥 활동으로 유연성 근력 키우기.</li></ul>`
+      },
+      ISFJ: {
+        name:'ISFJ · 따뜻한 수호자',
+        body:`<h3>키워드</h3><ul><li>배려·성실·섬세함</li><li>헌신·안정·믿음</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>팀의 숨은 공로자, 뒷정리도 깔끔.</li><li>현실적인 도움과 디테일에 강함.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>작은 기념일·취향 기억 천재.</li><li>상대의 편안함을 1순위로.</li></ul>
+              <h3>주의 포인트</h3><ul><li>거절 못 해서 과로 위험.</li><li>내 감정 후순위로 미루지 않기.</li></ul>
+              <h3>성장 팁</h3><ul><li>요청 받으면 즉답 대신 "검토 후 답변" 버퍼.</li><li>나를 돌보는 시간도 캘린더에 예약.</li></ul>`
+      },
+      INFJ: {
+        name:'INFJ · 직관적 상담가',
+        body:`<h3>키워드</h3><ul><li>통찰·가치지향·의미</li><li>깊은 대화·공감</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>사람·조직의 변화 경로를 설계.</li><li>혼자 몰입 시간 필수.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>얕은 스몰토크보다 마음 이야기.</li><li>진심을 알아봐 주는 사람이 베프.</li></ul>
+              <h3>주의 포인트</h3><ul><li>과한 이상화 → 실망감 주의.</li><li>감정 과적재 시 고립 경향.</li></ul>
+              <h3>성장 팁</h3><ul><li>비전→작은 실행으로 쪼개기.</li><li>감정은 저널링으로 가볍게 배출.</li></ul>`
+      },
+      INTJ: {
+        name:'INTJ · 전략가 언니',
+        body:`<h3>키워드</h3><ul><li>전략·체계·독립성</li><li>장기계획·최적화</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>큰 그림 잡고 로드맵 세팅 장인.</li><li>효율·레버리지에 예민.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>겉은 시크, 속은 깊고 책임감.</li><li>지적 자극 좋아해요.</li></ul>
+              <h3>주의 포인트</h3><ul><li>감정 표현 단문주의 → 오해 소지.</li><li>완벽주의로 실행 지연.</li></ul>
+              <h3>성장 팁</h3><ul><li>MVP 먼저 출시, 피드백 루프 가동.</li><li>감정도 데이터처럼 라벨링해 보기.</li></ul>`
+      },
+      ISTP: {
+        name:'ISTP · 실험정신 메이커',
+        body:`<h3>키워드</h3><ul><li>문제해결·유연성</li><li>손으로 배우는 타입</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>바로 만져보며 최적 해법 탐색.</li><li>간섭 적고 자율성 높을수록 성과↑</li></ul>
+              <h3>관계 & 연애</h3><ul><li>쿨해 보여도 필요할 땐 든든.</li><li>과한 간섭은 비선호.</li></ul>
+              <h3>주의 포인트</h3><ul><li>흥미 떨어지면 종료 버튼 급발동.</li><li>마감 전 막판 몰아치기 위험.</li></ul>
+              <h3>성장 팁</h3><ul><li>짧은 스프린트·보상 루틴 설계.</li><li>협업 시 진행상황 최소 공유선 확보.</li></ul>`
+      },
+      ISFP: {
+        name:'ISFP · 감성 아티스트',
+        body:`<h3>키워드</h3><ul><li>따뜻함·자유·미감</li><li>조용한 배려·진정성</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>감각·감성 기반 완성도 높은 결과.</li><li>분위기·환경이 성과에 영향.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>티 안 나게 잘 챙겨요.</li><li>진심 아닌 말엔 민감.</li></ul>
+              <h3>주의 포인트</h3><ul><li>갈등 회피 → 속으로 쌓임.</li><li>우선순위 흔들림 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>감정 체크인(1~10)으로 자기 이해.</li><li>작은 약속부터 지키며 리듬 만들기.</li></ul>`
+      },
+      INFP: {
+        name:'INFP · 몽글몽글 이상주의자',
+        body:`<h3>키워드</h3><ul><li>가치·상상력·공감</li><li>의미 추구·따뜻함</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>의미 있는 일에 몰입력 폭발.</li><li>자율·신뢰 환경에서 꽃 핌.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>마음의 깊이를 공유하는 관계 선호.</li><li>로맨틱 디테일에 약함.</li></ul>
+              <h3>주의 포인트</h3><ul><li>현실 실행이 늦어질 수 있어요.</li><li>자기비판 루프 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>비전→오늘 한 걸음(5분 규칙).</li><li>자기격려 문장으로 에너지 충전.</li></ul>`
+      },
+      INTP: {
+        name:'INTP · 아이디어 분석가',
+        body:`<h3>키워드</h3><ul><li>논리·탐구·호기심</li><li>시스템·개념화</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>문제의 본질을 해부하고 구조화.</li><li>자율·집중 환경에서 최고 효율.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>지적 대화·밈 공유 좋아함.</li><li>감정 표현이 숙제일 수 있음.</li></ul>
+              <h3>주의 포인트</h3><ul><li>완벽한 모델 찾다 실행 지연.</li><li>디테일·마감 관리 약해질 수 있음.</li></ul>
+              <h3>성장 팁</h3><ul><li>시간박스(타임박싱)로 실행력 보강.</li><li>성과물 기준 정의 후 출발.</li></ul>`
+      },
+      ESTP: {
+        name:'ESTP · 현장 해결사',
+        body:`<h3>키워드</h3><ul><li>액션·순발력·모험</li><li>친화력·재치</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>현장에서 문제를 바로 캐치·처리.</li><li>실전형 과제에서 성과.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>매력과 에너지로 분위기 메이커.</li><li>지루함은 천적.</li></ul>
+              <h3>주의 포인트</h3><ul><li>충동 결정·리스크 관리 필요.</li><li>장기 계획 소홀 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>짧고 명확한 목표+보상 루틴.</li><li>리스크 체크리스트로 안전벨트.</li></ul>`
+      },
+      ESFP: {
+        name:'ESFP · 텐션 메이커',
+        body:`<h3>키워드</h3><ul><li>감각·사교·즐거움</li><li>즉흥·따뜻함</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>사람 중심 프로젝트에서 힘이 남.</li><li>현장 경험·체험 학습 선호.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>함께하는 시간과 추억이 영양제.</li><li>서프라이즈·이벤트 장인.</li></ul>
+              <h3>주의 포인트</h3><ul><li>미룰수록 부담 커짐.</li><li>금전·시간 관리 루틴 필요.</li></ul>
+              <h3>성장 팁</h3><ul><li>타이머 25분 집중, 5분 보상(포모도로).</li><li>금융·체크리스트 앱으로 습관화.</li></ul>`
+      },
+      ENFP: {
+        name:'ENFP · 스파클 아이디어러',
+        body:`<h3>키워드</h3><ul><li>열정·창의·공감</li><li>연결·스토리</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>새로운 가능성 발견·사람 연결.</li><li>초반 추진력 강하지만 마감 관리가 관건.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>낭만·감성 충만, 진정성 최우선.</li><li>상호 격려형 관계 선호.</li></ul>
+              <h3>주의 포인트</h3><ul><li>시작은 10개, 마무리는 1개 주의.</li><li>감정 기복 관리 필요.</li></ul>
+              <h3>성장 팁</h3><ul><li>To-do 3개만 남기는 집중 전략.</li><li>마감 전 동료 점검 파트너 지정.</li></ul>`
+      },
+      ENTP: {
+        name:'ENTP · 토론 장난꾸러기',
+        body:`<h3>키워드</h3><ul><li>발상 전환·재치</li><li>도전·유연성</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>아이디어 스파크·문제 정의 탁월.</li><li>틀 깨는 솔루션 제시.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>말놀이·유머 코드 잘 맞는 사람과 케미.</li><li>지루함은 최대의 적.</li></ul>
+              <h3>주의 포인트</h3><ul><li>과한 논쟁은 관계 피로.</li><li>실무 디테일 관리 필요.</li></ul>
+              <h3>성장 팁</h3><ul><li>실행 파트너와 역할 분담.</li><li>아이디어→프로토타입 24시간 규칙.</li></ul>`
+      },
+      ESTJ: {
+        name:'ESTJ · 프로 실무진행',
+        body:`<h3>키워드</h3><ul><li>조직·리더십·책임</li><li>실용·규율</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>목표·역할·마감이 명확할수록 강력.</li><li>프로세스 개선과 실행력 갑.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>의리와 신뢰를 중시.</li><li>말보단 행동으로 증명.</li></ul>
+              <h3>주의 포인트</h3><ul><li>과한 직설로 상처 줄 수 있음.</li><li>유연성 부족 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>의견 경청 루틴(요약→확인 질문).</li><li>여유 버퍼(20%)를 일정에 포함.</li></ul>`
+      },
+      ESFJ: {
+        name:'ESFJ · 분위기 메이커 매니저',
+        body:`<h3>키워드</h3><ul><li>돌봄·조화·실무력</li><li>네트워킹·친화</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>팀 분위기를 안정시키고 실행을 이끔.</li><li>사람 중심 서비스·교육 분야에 강점.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>함께 먹고, 웃고, 챙기는 사랑.</li><li>상대 감정 변화에 민감.</li></ul>
+              <h3>주의 포인트</h3><ul><li>자기 돌봄은 뒤로 밀릴 수 있음.</li><li>과한 눈치 보기 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>하루 30분 나만의 루틴 예약.</li><li>경계 세우기: “지금은 어려워요, 내일 도와줄게요”.</li></ul>`
+      },
+      ENFJ: {
+        name:'ENFJ · 따뜻한 리더',
+        body:`<h3>키워드</h3><ul><li>영감·조직화·배려</li><li>성장 코칭</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>사람을 모아 공동 목표로 이끈다.</li><li>교육·리더십·커뮤니케이션 강점.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>함께 성장하는 파트너십 선호.</li><li>서포트와 격려가 사랑의 언어.</li></ul>
+              <h3>주의 포인트</h3><ul><li>본인 감정은 뒤늦게 터질 수 있음.</li><li>과도한 책임감 주의.</li></ul>
+              <h3>성장 팁</h3><ul><li>경계 설정·위임 스킬 업.</li><li>내 감정도 일정에 기록.</li></ul>`
+      },
+      ENTJ: {
+        name:'ENTJ · 카리스마 기획자',
+        body:`<h3>키워드</h3><ul><li>비전·결단·리더십</li><li>효율·목표달성</li></ul>
+              <h3>일/공부 스타일</h3><ul><li>전략 수립→추진→성과까지 드라이브.</li><li>난이도 높은 과제에서 불타오름.</li></ul>
+              <h3>관계 & 연애</h3><ul><li>신뢰·역량을 존중하는 파트너와 궁합.</li><li>감정 표현을 의식적으로 시도하면 플러스.</li></ul>
+              <h3>주의 포인트</h3><ul><li>직설 과다·스피드 과신 주의.</li><li>휴식도 생산성의 일부임을 기억.</li></ul>
+              <h3>성장 팁</h3><ul><li>의사결정 전 3분 호흡·체크.</li><li>성과 만큼 관계 지표도 관리.</li></ul>`
+      },
+    };
+    // 나머지 4개(ESTJ 포함 16유형) 보완: 이미 포함됨. 아래 빠진 4개를 채운다.
+    Object.assign(TYPE_TEXT, {
+      ISFP: TYPE_TEXT.ISFP, INFP: TYPE_TEXT.INFP, INTP: TYPE_TEXT.INTP,
+      ESTP: TYPE_TEXT.ESTP, ESFP: TYPE_TEXT.ESFP, ENFP: TYPE_TEXT.ENFP,
+      ENTP: TYPE_TEXT.ENTP, ESTJ: TYPE_TEXT.ESTJ, ESFJ: TYPE_TEXT.ESFJ,
+      ENFJ: TYPE_TEXT.ENFJ, ENTJ: TYPE_TEXT.ENTJ
+    });
+    // 누락된 4유형 추가(ISTJ, ISFJ, INFJ, INTJ는 위에서 정의). 이제 ISTP, ESFP 등은 이미 위에서.
+
+    // ===== 6) 결과 계산 =====
+    function computeType(){
+      const need = QUESTIONS.length - answers.filter(Boolean).length;
+      if(need>0){
+        alert(`아직 ${need}문항 남았어요!`);
+        return null;
+      }
+      const score = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+      const orderIndex = {EI:[], SN:[], TF:[], JP:[]};
+      answers.forEach((a, idx)=>{
+        score[a.letter]++;
+        orderIndex[a.dim].push({idx, letter:a.letter});
+      });
+      function pick(a,b,dim){
+        if(score[a]===score[b]){
+          // 동점이면 마지막 응답 기준으로 결정
+          const last = orderIndex[dim].sort((x,y)=>y.idx-x.idx)[0];
+          return (last && (last.letter===a||last.letter===b))? last.letter : a; // 안전장치
+        }
+        return score[a]>score[b]? a : b;
+      }
+      const EI = pick('E','I','EI');
+      const SN = pick('S','N','SN');
+      const TF = pick('T','F','TF');
+      const JP = pick('J','P','JP');
+      return EI+SN+TF+JP;
+    }
+
+    // ===== 7) 결과 표시 =====
+    const modal = document.getElementById('modal');
+    const typeBadge = document.getElementById('typeBadge');
+    const typeDesc = document.getElementById('typeDesc');
+
+    function showResult(){
+      const type = computeType();
+      if(!type) return;
+      const data = TYPE_TEXT[type] || { name: type+ ' · 당신만의 색', body: '<p>당신만의 고유한 선호가 반짝입니다. 결과를 저장해 두고, 상황에 따라 유연하게 써보세요 ♡</p>' };
+      typeBadge.textContent = data.name;
+      typeDesc.innerHTML = renderOverview(type) + data.body;
+      modal.style.display = 'flex';
+    }
+
+    function renderOverview(type){
+      const letters = type.split('');
+      const chips = letters.map(L=>`<span class="chip">${L} · ${
+        L==='E'?'외향': L==='I'?'내향': L==='S'?'감각': L==='N'?'직관': L==='T'?'사고': L==='F'?'감정': L==='J'?'계획': '유연'}</span>`).join('');
+      return `<div class="flex" style="margin:6px 0 4px">${chips}</div>`;
+    }
+
+    // ===== 8) 이벤트 =====
+    document.getElementById('resultBtn').addEventListener('click', showResult);
+    document.getElementById('closeBtn').addEventListener('click', ()=> modal.style.display='none');
+    document.getElementById('modal').addEventListener('click', (e)=>{ if(e.target===modal) modal.style.display='none'; });
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ answers.fill(null); render(); window.scrollTo({top:0, behavior:'smooth'}); });
+    document.getElementById('copyBtn').addEventListener('click', ()=>{
+      const text = typeBadge.textContent + '\n' + typeDesc.textContent.replaceAll('  ', ' ').trim();
+      navigator.clipboard.writeText(text).then(()=>{
+        alert('결과를 클립보드에 복사했어요!');
+      });
+    });
+
+    // ===== 9) 초기 렌더 =====
+    render();
+  </script>
+</body>
+</html>
